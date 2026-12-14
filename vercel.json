@@ -4,6 +4,27 @@
   "framework": null,
   "redirects": [
     {
+      "source": "/:path((?!api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.innoledge.com"
+        }
+      ],
+      "destination": "https://innoledge.com/:path",
+      "permanent": true
+    },
+    {
+      "source": "/en/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/en/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
       "source": "/contact-us/",
       "destination": "/en/contact/",
       "permanent": true

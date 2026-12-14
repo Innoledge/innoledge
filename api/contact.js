@@ -3,12 +3,37 @@ const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const copy = {
  en: {success:'Your message has been sent. We will be in touch shortly.', error:'Your message could not be sent. Please email info@innoledge.com.', invalid:'Please complete your name, email address, service and message.', back:'Back to the website'},
  fr: {success:'Votre message a été envoyé. Nous vous répondrons bientôt.', error:'Votre message n’a pas pu être envoyé. Écrivez à info@innoledge.com.', invalid:'Veuillez renseigner votre nom, votre adresse e-mail, le service et votre message.', back:'Retour au site'},
- zh: {success:'您的留言已发送。我们会尽快回复您。', error:'留言未能发送。请发送邮件至 info@innoledge.com。', invalid:'请填写姓名、电子邮箱、服务和留言。', back:'返回网站'}
+ zh: {success:'您的留言已发送。我们会尽快回复您。', error:'留言未能发送。请发送邮件至 info@innoledge.com。', invalid:'请填写姓名、电子邮箱、服务和留言。', back:'返回网站'},
+ ja: {success:'お問い合わせを送信しました。折り返しご連絡いたします。', error:'送信できませんでした。info@innoledge.com まで直接ご連絡ください。', invalid:'お名前、メールアドレス、件名、メッセージをご入力ください。', back:'サイトに戻る'},
+ ko: {success:'메시지가 전송되었습니다. 곧 답변드리겠습니다.', error:'메시지를 전송할 수 없습니다. info@innoledge.com 으로 이메일을 보내주세요.', invalid:'이름, 이메일 주소, 제목, 메시지를 모두 입력해 주세요.', back:'웹사이트로 돌아가기'}
 };
 const escape = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function allowedHosts() {
+ return [
+  'https://innoledge.com',
+  'https://www.innoledge.com',
+  'https://innoledge-com.vercel.app',
+  'https://francine-feminine.net',
+  'https://www.francine-feminine.net',
+  'https://aminoeclipse.com',
+  'https://www.aminoeclipse.com',
+  'https://arthroguard300.com',
+  'https://www.arthroguard300.com',
+  process.env.VERCEL_URL && `https://${process.env.VERCEL_URL}`,
+  process.env.VERCEL_BRANCH_URL && `https://${process.env.VERCEL_BRANCH_URL}`
+ ].filter(Boolean);
+}
 function allowed(origin) {
- const hosts = ['https://innoledge.com','https://www.innoledge.com','https://innoledge-com.vercel.app',process.env.VERCEL_URL && `https://${process.env.VERCEL_URL}`,process.env.VERCEL_BRANCH_URL && `https://${process.env.VERCEL_BRANCH_URL}`];
- return !origin || hosts.includes(origin);
+ return !origin || allowedHosts().includes(origin);
+}
+function setCors(req, res) {
+ const origin = req.headers.origin;
+ if (origin && allowedHosts().includes(origin)) {
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
+ }
 }
 async function bodyOf(req) {
  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
@@ -19,8 +44,14 @@ async function bodyOf(req) {
 }
 module.exports = async function contact(req, res) {
  res.setHeader('Cache-Control','no-store');
+ setCors(req, res);
  const json = (status, data) => {res.statusCode=status;res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(data));};
- if (req.method !== 'POST') {res.setHeader('Allow','POST');return json(405,{ok:false});}
+ if (req.method === 'OPTIONS') {
+  if (!allowed(req.headers.origin)) return json(403,{ok:false});
+  res.statusCode = 204;
+  return res.end('');
+ }
+ if (req.method !== 'POST') {res.setHeader('Allow','POST, OPTIONS');return json(405,{ok:false});}
  if (!allowed(req.headers.origin)) return json(403,{ok:false});
  let body;
  try {body=await bodyOf(req);if(!body || Array.isArray(body) || typeof body !== 'object') throw new Error('invalid');}
@@ -51,11 +82,12 @@ module.exports = async function contact(req, res) {
    connectionTimeout:10000, greetingTimeout:10000, socketTimeout:10000,
    disableFileAccess:true, disableUrlAccess:true
   });
+  const sourceLine = req.headers.origin ? `\nSource: ${req.headers.origin}` : '';
   const result = await transport.sendMail({
    from:process.env.MAIL_FROM || process.env.SMTP_USER,
    to:process.env.MAIL_TO || 'info@innoledge.com', replyTo:fields.email,
    subject:`Website enquiry: ${fields.service}`,
-   text:`Name: ${fields.name}\nEmail: ${fields.email}\nService: ${fields.service}\nLanguage: ${lang}\n\n${fields.message}`
+   text:`Name: ${fields.name}\nEmail: ${fields.email}\nService: ${fields.service}\nLanguage: ${lang}${sourceLine}\n\n${fields.message}`
   });
   if (!result.accepted || !result.accepted.length) throw new Error('SMTP recipient rejected');
   return reply(200,true,t.success);

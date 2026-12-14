@@ -13,13 +13,18 @@ test('contact delivery and rejection cases',async()=>{
  nodemailer.createTransport=config=>{options.push(config);return {sendMail:async mail=>{calls.push(mail);return {accepted:['info@innoledge.com']};}};};
  process.env.SMTP_USER='info@innoledge.com';process.env.SMTP_PASS='test-only';
  try {
-  for(const language of ['en','fr','zh']) {
+  for(const language of ['en','fr','zh','ja','ko']) {
    const r=await run({...valid,language});assert.equal(r.statusCode,200);assert.equal(JSON.parse(r.body).ok,true);
   }
   assert.equal(calls[0].to,'info@innoledge.com');assert.equal(calls[0].replyTo,valid.email);assert.match(calls[0].text,/Hello\nSecond line/);
   assert.equal(options[0].host,'smtp.gmail.com');assert.equal(options[0].secure,true);assert.equal(options[0].requireTLS,true);assert.equal(calls[0].from,'info@innoledge.com');
   process.env.SMTP_PORT='587';await run(valid);assert.equal(options.at(-1).secure,false);assert.equal(options.at(-1).requireTLS,true);delete process.env.SMTP_PORT;
   const html=await run({...valid,language:'fr'},{accept:'text/html'});assert.match(html.body,/lang="fr"/);assert.match(html.body,/href="\/fr\/contact\/"/);
+  for(const origin of ['https://francine-feminine.net','https://aminoeclipse.com','https://arthroguard300.com']) {
+   const pre=await run(null,{origin},'OPTIONS');assert.equal(pre.statusCode,204);assert.equal(pre.headers['Access-Control-Allow-Origin'],origin);
+   const r=await run(valid,{origin});assert.equal(r.statusCode,200);assert.equal(r.headers['Access-Control-Allow-Origin'],origin);assert.match(calls.at(-1).text,new RegExp(origin));
+  }
+  assert.equal((await run(null,{origin:'https://attacker.vercel.app'},'OPTIONS')).statusCode,403);
   const count=calls.length;
   assert.equal((await run({...valid,website:'spam'})).statusCode,200);assert.equal(calls.length,count);
   assert.equal((await run(valid,{},'GET')).statusCode,405);
