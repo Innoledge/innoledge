@@ -134,12 +134,14 @@
     // Update language options
     const langOptions = document.querySelectorAll('.lang-option');
     langOptions.forEach(option => {
-      const hreflang = option.getAttribute('hreflang');
+      const hreflang = option.getAttribute('hreflang').split('-')[0];
       option.classList.toggle('current', hreflang === currentLang);
     });
 
     // Set document language
-    document.documentElement.lang = currentLang;
+    if (document.documentElement.lang.split('-')[0] !== currentLang) {
+      document.documentElement.lang = currentLang;
+    }
   }
 
   /**
@@ -150,7 +152,7 @@
     const langOptions = document.querySelectorAll('.lang-option');
 
     langOptions.forEach(option => {
-      const targetLang = option.getAttribute('hreflang');
+      const targetLang = option.getAttribute('hreflang').split('-')[0];
       const mappedUrl = getTranslatedUrl(currentPath, targetLang);
       
       if (mappedUrl) {
@@ -297,7 +299,7 @@
   // Language switcher click handlers
   document.addEventListener('click', function(e) {
     if (e.target.matches('.lang-option')) {
-      const targetLang = e.target.getAttribute('hreflang');
+      const targetLang = e.target.getAttribute('hreflang').split('-')[0];
       storeLanguagePreference(targetLang);
       
       // Analytics tracking (if implemented)

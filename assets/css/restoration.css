@@ -17,3 +17,5 @@
  .partner-sidebar ul { grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px; align-items:center; }
  .partner-sidebar img { max-width:180px; width:100%; max-height:95px; }
 }
+/* The supplied Rafaelo wordmark is white on a transparent background. */
+.partner-sidebar img[src$="/rafaelo.png"] { background:#203a60; padding:14px; border-radius:4px; box-sizing:border-box; width:100%; }

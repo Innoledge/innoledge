@@ -10,8 +10,8 @@ async function build() {
   async function copyPage(relative) {
     let html = await fs.readFile(path.join(root, relative), 'utf8');
     const lang = relative.startsWith('fr/') ? 'fr' : relative.startsWith('zh/') ? 'zh' : 'en';
-    const title = {en:'Related Links',fr:'Liens utiles',zh:'相关链接'}[lang];
-    const sidebar = `<aside class="partner-sidebar" aria-label="${title}"><h2>${title}</h2><ul>${partners.map(p => `<li><a href="${p.url}"><img src="${p.image}" alt="${p.name}" loading="lazy" decoding="async"></a></li>`).join('')}</ul></aside>`;
+    const title = {en:'Related Links',fr:'Liens utiles',zh:relative.startsWith('zh/rafaelo/')?'相關連結':'相关链接'}[lang];
+    const sidebar = `<aside class="partner-sidebar" aria-label="${title}"><h2>${title}</h2><ul>${partners.map(p => `<li><a href="${p.url.replace('{lang}', lang)}"><img src="${p.image}" alt="${p.name}" loading="lazy" decoding="async"></a></li>`).join('')}</ul></aside>`;
     if (html.includes('<main') && !relative.includes('thank-you')) {
       html = html.replace(/(<main\b[^>]*>)/, '$1<div class="restored-layout"><div class="restored-primary">');
       html = html.replace('</main>', `</div>${sidebar}</div></main>`);
