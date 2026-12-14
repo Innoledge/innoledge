@@ -59,7 +59,7 @@
   },
   "contact": {
     "title": "Contactez-Nous – Innoledge",
-    "formAction": "https://formspree.io/f/myzedzbl",
+    "formAction": "/api/contact",
     "address": {
       "line1": "Room 1708, One Midtown",
       "line2": "11 Hoi Shing Road, Tsuen Wan",
